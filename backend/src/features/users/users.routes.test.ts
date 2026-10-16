@@ -4,8 +4,37 @@ import request from "supertest";
 import db from "../../shared/config/db.js";
 import { users } from "./users.schema.js";
 import { eq } from "drizzle-orm";
+import {
+  createAdmin,
+  createCustomer,
+  seedUser,
+} from "../../shared/test/testHelpers.js";
+import jwt from "jsonwebtoken";
+import { randomUUID } from "node:crypto";
+import env from "../../shared/config/env.js";
+import {
+  signAccessToken,
+  verifyAndDecodeAccessToken,
+  blocklistAccessToken,
+} from "../auth/auth.tokens.js";
 
 const api = request(app);
+
+describe("No token for each route returns 401", () => {
+  it.each([
+    { method: "get", path: "/users" },
+    { method: "get", path: "/users/1" },
+    { method: "patch", path: "/users/1" },
+    { method: "post", path: "/users/1/deactivate" },
+  ])("$method $path without a token returns 401", async ({ method, path }) => {
+    let response;
+    if (method === "get") response = await api.get(path);
+    if (method === "patch") response = await api.patch(path);
+    if (method === "post") response = await api.post(path);
+
+    expect(response?.status).toBe(401);
+  });
+});
 
 describe("POST /users", () => {
   describe("HAPPY PATH", () => {
@@ -222,4 +251,437 @@ describe("POST /users", () => {
   });
 });
 
-describe("GET ");
+describe("GET /users", () => {
+  describe("HAPPY PATH:", () => {
+    it("returns all users with ROLE: ADMIN", async () => {
+      const admin = await createAdmin();
+      const firstCustomer = await createCustomer();
+      const secondCustomer = await createCustomer();
+      const response = await api
+        .get("/users")
+        .set("Authorization", admin.authorization);
+      expect(response.status).toBe(200);
+      expect(response.body).toHaveLength(3);
+
+      const returnedIds = [];
+      for (const user of response.body) {
+        returnedIds.push(user.id);
+        expect(user).not.toHaveProperty("passwordHash");
+      }
+      expect(returnedIds).toContain(admin.user.id);
+      expect(returnedIds).toContain(firstCustomer.user.id);
+      expect(returnedIds).toContain(secondCustomer.user.id);
+    });
+  });
+  describe("AUTH/ROLE FAILURES", () => {
+    it("returns 403 with with ROLE: CUSTOMER", async () => {
+      const customer = await createCustomer();
+      const response = await api
+        .get("/users")
+        .set("Authorization", customer.authorization);
+      expect(response.status).toBe(403);
+      expect(response.body).toHaveProperty("error");
+    });
+  });
+});
+
+describe("GET /users/:id", () => {
+  describe("HAPPY PATH", () => {
+    it("returns own profile for a customer using their own token", async () => {
+      const customer = await createCustomer();
+
+      const response = await api
+        .get(`/users/${customer.user.id}`)
+        .set("Authorization", customer.authorization);
+
+      expect(response.status).toBe(200);
+      expect(response.body.id).toBe(customer.user.id);
+      expect(response.body.email).toBe(customer.user.email);
+      expect(response.body).not.toHaveProperty("passwordHash");
+    });
+    it("returns any customer's profile for an admin", async () => {
+      const admin = await createAdmin();
+      const customer = await createCustomer();
+
+      const response = await api
+        .get(`/users/${customer.user.id}`)
+        .set("Authorization", admin.authorization);
+
+      expect(response.status).toBe(200);
+      expect(response.body.id).toBe(customer.user.id);
+      expect(response.body.email).toBe(customer.user.email);
+      expect(response.body).not.toHaveProperty("passwordHash");
+    });
+  });
+  describe("VALIDATION FAILURES", () => {
+    it.each([
+      { label: "string id", id: "abc" },
+      { label: "blank id (space)", id: "%20" },
+      { label: "negative number id", id: "-1" },
+      { label: "zero id", id: "0" },
+      { label: "decimal id", id: "1.5" },
+      { label: "mixed digits and letters", id: "12abc" },
+    ])("returns 400 and no user with $label", async ({ id }) => {
+      const admin = await createAdmin();
+
+      const response = await api
+        .get(`/users/${id}`)
+        .set("Authorization", admin.authorization);
+
+      expect(response.status).toBe(400);
+      expect(response.body).toHaveProperty("error");
+      expect(response.body).not.toHaveProperty("id");
+      expect(response.body).not.toHaveProperty("email");
+    });
+  });
+  describe("AUTH/ACTOR FAILURES", () => {
+    it("returns 403 and no user when a customer reads another customer", async () => {
+      const firstCustomer = await createCustomer();
+      const secondCustomer = await createCustomer();
+
+      const response = await api
+        .get(`/users/${firstCustomer.user.id}`)
+        .set("Authorization", secondCustomer.authorization);
+
+      expect(response.status).toBe(403);
+      expect(response.body).toHaveProperty("error");
+      expect(response.body).not.toHaveProperty("id");
+      expect(response.body).not.toHaveProperty("email");
+    });
+  });
+
+  describe("OTHER FAILURES", () => {
+    it("returns 404 for a user that does not exist", async () => {
+      const admin = await createAdmin();
+
+      const response = await api
+        .get("/users/999")
+        .set("Authorization", admin.authorization);
+
+      expect(response.status).toBe(404);
+      expect(response.body).toHaveProperty("error");
+    });
+  });
+});
+
+const findStoredUser = async (userId: number) => {
+  const [storedUser] = await db
+    .select()
+    .from(users)
+    .where(eq(users.id, userId));
+  return storedUser;
+};
+
+describe("PATCH /users/:id", () => {
+  describe("HAPPY PATH", () => {
+    it("customer updates own name and phone and the change persists", async () => {
+      const customer = await createCustomer();
+      const updateBody = { name: "New Name", phone: "+14155550000" };
+
+      const response = await api
+        .patch(`/users/${customer.user.id}`)
+        .set("Authorization", customer.authorization)
+        .send(updateBody);
+
+      expect(response.status).toBe(200);
+      expect(response.body.name).toBe("New Name");
+      expect(response.body.phone).toBe("+14155550000");
+      expect(response.body).not.toHaveProperty("passwordHash");
+
+      const storedUser = await findStoredUser(customer.user.id);
+      expect(storedUser.name).toBe("New Name");
+      expect(storedUser.phone).toBe("+14155550000");
+    });
+
+    it("admin updates another user's profile", async () => {
+      const admin = await createAdmin();
+      const customer = await createCustomer();
+
+      const response = await api
+        .patch(`/users/${customer.user.id}`)
+        .set("Authorization", admin.authorization)
+        .send({ name: "Changed By Admin" });
+
+      expect(response.status).toBe(200);
+      expect(response.body.id).toBe(customer.user.id);
+      expect(response.body.name).toBe("Changed By Admin");
+    });
+
+    it("updating only name leaves phone unchanged", async () => {
+      const customer = await createCustomer();
+      await api
+        .patch(`/users/${customer.user.id}`)
+        .set("Authorization", customer.authorization)
+        .send({ phone: "+14155551111" });
+
+      const response = await api
+        .patch(`/users/${customer.user.id}`)
+        .set("Authorization", customer.authorization)
+        .send({ name: "Only Name" });
+
+      expect(response.status).toBe(200);
+      expect(response.body.name).toBe("Only Name");
+      expect(response.body.phone).toBe("+14155551111");
+    });
+  });
+
+  describe("VALIDATION FAILURES", () => {
+    it.each([
+      { label: "empty body", payload: {} },
+      { label: "empty name", payload: { name: "" } },
+      { label: "name is only spaces", payload: { name: "   " } },
+      { label: "name is not a string", payload: { name: 123 } },
+      { label: "phone not E.164", payload: { phone: "415-555-2671" } },
+      { label: "phone is not a string", payload: { phone: 4155552671 } },
+    ])("returns 400 and changes nothing with $label", async ({ payload }) => {
+      const customer = await createCustomer();
+
+      const response = await api
+        .patch(`/users/${customer.user.id}`)
+        .set("Authorization", customer.authorization)
+        .send(payload);
+
+      expect(response.status).toBe(400);
+      expect(response.body).toHaveProperty("error");
+
+      const storedUser = await findStoredUser(customer.user.id);
+      expect(storedUser.name).toBe(customer.user.name);
+      expect(storedUser.phone).toBe(customer.user.phone);
+    });
+
+    it.each([
+      { label: "string id", id: "abc" },
+      { label: "negative number id", id: "-1" },
+      { label: "zero id", id: "0" },
+      { label: "decimal id", id: "1.5" },
+    ])("returns 400 with $label", async ({ id }) => {
+      const admin = await createAdmin();
+
+      const response = await api
+        .patch(`/users/${id}`)
+        .set("Authorization", admin.authorization)
+        .send({ name: "Valid Name" });
+
+      expect(response.status).toBe(400);
+      expect(response.body).toHaveProperty("error");
+    });
+  });
+
+  describe("SNEAKY FIELDS (mass assignment)", () => {
+    it.each([
+      { label: "isActive", sneakyField: { isActive: false } },
+      { label: "platformRole", sneakyField: { platformRole: "admin" } },
+      { label: "email", sneakyField: { email: "attacker@example.com" } },
+      { label: "passwordHash", sneakyField: { passwordHash: "attacker-hash" } },
+      { label: "password", sneakyField: { password: "NewPassword123!" } },
+      { label: "id", sneakyField: { id: 999 } },
+      {
+        label: "createdAt",
+        sneakyField: { createdAt: "2000-01-01T00:00:00.000Z" },
+      },
+    ])("ignores $label sent next to a valid field", async ({ sneakyField }) => {
+      const customer = await createCustomer();
+      const sneakyBody = { name: "Legit Name", ...sneakyField };
+
+      const response = await api
+        .patch(`/users/${customer.user.id}`)
+        .set("Authorization", customer.authorization)
+        .send(sneakyBody);
+
+      expect(response.status).toBe(200);
+      expect(response.body.name).toBe("Legit Name");
+
+      const storedUser = await findStoredUser(customer.user.id);
+      expect(storedUser.id).toBe(customer.user.id);
+      expect(storedUser.isActive).toBe(true);
+      expect(storedUser.platformRole).toBe("customer");
+      expect(storedUser.email).toBe(customer.user.email);
+      expect(storedUser.passwordHash).toBe(customer.user.passwordHash);
+      expect(storedUser.createdAt).toEqual(customer.user.createdAt);
+    });
+
+    it("returns 400 when the body has only forbidden fields", async () => {
+      const customer = await createCustomer();
+      const onlyForbiddenBody = {
+        isActive: false,
+        platformRole: "admin",
+        email: "attacker@example.com",
+      };
+
+      const response = await api
+        .patch(`/users/${customer.user.id}`)
+        .set("Authorization", customer.authorization)
+        .send(onlyForbiddenBody);
+
+      expect(response.status).toBe(400);
+
+      const storedUser = await findStoredUser(customer.user.id);
+      expect(storedUser.isActive).toBe(true);
+      expect(storedUser.platformRole).toBe("customer");
+      expect(storedUser.email).toBe(customer.user.email);
+    });
+
+    it("a customer who tries to make themselves admin still cannot use admin routes", async () => {
+      const customer = await createCustomer();
+      await api
+        .patch(`/users/${customer.user.id}`)
+        .set("Authorization", customer.authorization)
+        .send({ name: "Wannabe", platformRole: "admin" });
+
+      const response = await api
+        .get("/users")
+        .set("Authorization", customer.authorization);
+
+      expect(response.status).toBe(403);
+    });
+  });
+
+  describe("AUTH/ACTOR FAILURES", () => {
+    it("returns 403 and changes nothing when a customer updates another customer", async () => {
+      const firstCustomer = await createCustomer();
+      const secondCustomer = await createCustomer();
+
+      const response = await api
+        .patch(`/users/${firstCustomer.user.id}`)
+        .set("Authorization", secondCustomer.authorization)
+        .send({ name: "Hacked" });
+
+      expect(response.status).toBe(403);
+      expect(response.body).toHaveProperty("error");
+      expect(response.body).not.toHaveProperty("id");
+
+      const storedUser = await findStoredUser(firstCustomer.user.id);
+      expect(storedUser.name).toBe(firstCustomer.user.name);
+    });
+  });
+
+  describe("OTHER FAILURES", () => {
+    it("returns 404 for a user that does not exist", async () => {
+      const admin = await createAdmin();
+
+      const response = await api
+        .patch("/users/999")
+        .set("Authorization", admin.authorization)
+        .send({ name: "Nobody" });
+
+      expect(response.status).toBe(404);
+      expect(response.body).toHaveProperty("error");
+    });
+  });
+});
+
+describe("POST /users/:id/deactivate", () => {
+  describe("HAPPY PATH", () => {
+    it("admin deactivates a customer and the change persists", async () => {
+      const admin = await createAdmin();
+      const customer = await createCustomer();
+
+      const response = await api
+        .post(`/users/${customer.user.id}/deactivate`)
+        .set("Authorization", admin.authorization);
+
+      expect(response.status).toBe(200);
+      expect(response.body.id).toBe(customer.user.id);
+      expect(response.body.isActive).toBe(false);
+      expect(response.body).not.toHaveProperty("passwordHash");
+
+      const storedUser = await findStoredUser(customer.user.id);
+      expect(storedUser.isActive).toBe(false);
+    });
+
+    it("the deactivated user's still-valid token gets 401 on the next request", async () => {
+      const admin = await createAdmin();
+      const customer = await createCustomer();
+
+      const beforeResponse = await api
+        .get(`/users/${customer.user.id}`)
+        .set("Authorization", customer.authorization);
+      expect(beforeResponse.status).toBe(200);
+
+      await api
+        .post(`/users/${customer.user.id}/deactivate`)
+        .set("Authorization", admin.authorization);
+
+      const afterResponse = await api
+        .get(`/users/${customer.user.id}`)
+        .set("Authorization", customer.authorization);
+      expect(afterResponse.status).toBe(401);
+    });
+
+    it("deactivating twice still returns 200", async () => {
+      const admin = await createAdmin();
+      const customer = await createCustomer();
+
+      await api
+        .post(`/users/${customer.user.id}/deactivate`)
+        .set("Authorization", admin.authorization);
+      const secondResponse = await api
+        .post(`/users/${customer.user.id}/deactivate`)
+        .set("Authorization", admin.authorization);
+
+      expect(secondResponse.status).toBe(200);
+      expect(secondResponse.body.isActive).toBe(false);
+    });
+  });
+
+  describe("VALIDATION FAILURES", () => {
+    it.each([
+      { label: "string id", id: "abc" },
+      { label: "negative number id", id: "-1" },
+      { label: "zero id", id: "0" },
+      { label: "decimal id", id: "1.5" },
+    ])("returns 400 with $label", async ({ id }) => {
+      const admin = await createAdmin();
+
+      const response = await api
+        .post(`/users/${id}/deactivate`)
+        .set("Authorization", admin.authorization);
+
+      expect(response.status).toBe(400);
+      expect(response.body).toHaveProperty("error");
+    });
+  });
+
+  describe("AUTH/ROLE FAILURES", () => {
+    it("returns 403 for a customer and the target stays active", async () => {
+      const firstCustomer = await createCustomer();
+      const secondCustomer = await createCustomer();
+
+      const response = await api
+        .post(`/users/${firstCustomer.user.id}/deactivate`)
+        .set("Authorization", secondCustomer.authorization);
+
+      expect(response.status).toBe(403);
+      expect(response.body).toHaveProperty("error");
+
+      const storedUser = await findStoredUser(firstCustomer.user.id);
+      expect(storedUser.isActive).toBe(true);
+    });
+
+    it("returns 403 when a customer tries to deactivate themselves", async () => {
+      const customer = await createCustomer();
+
+      const response = await api
+        .post(`/users/${customer.user.id}/deactivate`)
+        .set("Authorization", customer.authorization);
+
+      expect(response.status).toBe(403);
+
+      const storedUser = await findStoredUser(customer.user.id);
+      expect(storedUser.isActive).toBe(true);
+    });
+  });
+
+  describe("OTHER FAILURES", () => {
+    it("returns 404 for a user that does not exist", async () => {
+      const admin = await createAdmin();
+
+      const response = await api
+        .post("/users/999/deactivate")
+        .set("Authorization", admin.authorization);
+
+      expect(response.status).toBe(404);
+      expect(response.body).toHaveProperty("error");
+    });
+  });
+});
