@@ -689,6 +689,7 @@ export default function ReservationWorkspace() {
   return (
     <div
       className="rsvp"
+      data-auth-page={!session}
       data-sidebar-open={Boolean(session && sidebarOpen)}
       data-booking-page={Boolean(session && showBooking)}
     >

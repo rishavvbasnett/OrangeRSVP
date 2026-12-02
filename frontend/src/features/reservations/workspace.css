@@ -3,6 +3,7 @@
   --page-gutter: clamp(0.875rem, 2.5vw, 1.5rem);
   padding: 1.25rem var(--page-gutter);
   --form-width: 32rem;
+  --card-padding: clamp(1rem, 3vw, 1.6rem);
   --sidebar-width: min(15.5rem, 85vw);
   --menu-toggle-size: 44px;
   --workspace-width: 72rem;
@@ -198,7 +199,6 @@
 .rsvp section {
   border-radius: 18px;
   padding: var(--card-padding);
-  --card-padding: clamp(1rem, 3vw, 1.6rem);
 }
 
 .rsvp .booking-card {
@@ -442,6 +442,26 @@
 .rsvp .rsvp-auth {
   max-width: calc(var(--form-width) + 2 * var(--card-padding) + 2px);
   padding-block: calc(var(--card-padding) + 2rem);
+}
+
+.rsvp[data-auth-page="true"] {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-height: 100dvh;
+  --workspace-width: calc(var(--form-width) + 2 * var(--card-padding) + 2px);
+}
+
+.rsvp[data-auth-page="true"] > :is(header, .rsvp-layout) {
+  width: 100%;
+}
+
+.rsvp[data-auth-page="true"] > header {
+  justify-content: center;
+}
+
+.rsvp[data-auth-page="true"] h1 {
+  text-align: center;
 }
 
 .rsvp .rsvp-auth form {
