@@ -1,0 +1,606 @@
+.rsvp {
+  position: relative;
+  --page-gutter: clamp(0.875rem, 2.5vw, 1.5rem);
+  padding: 1.25rem var(--page-gutter);
+  --form-width: 32rem;
+  --sidebar-width: min(15.5rem, 85vw);
+  --menu-toggle-size: 44px;
+  --workspace-width: 72rem;
+  --rsvp-green: #6bffa7;
+}
+
+.rsvp[data-booking-page="true"] {
+  --form-width: 36rem;
+  --workspace-width: calc(var(--form-width) + 3.2rem + 2px);
+}
+
+.rsvp[data-booking-page="true"] .booking-card {
+  max-width: none;
+}
+
+.rsvp[data-booking-page="true"] #booking form {
+  max-width: none;
+}
+
+.rsvp > header,
+.rsvp-layout {
+  max-width: var(--workspace-width);
+  margin-inline: auto;
+}
+
+.rsvp header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  border-bottom: var(--card-border);
+  padding-bottom: 0.75rem;
+}
+
+.rsvp header a {
+  font-size: 1.25rem;
+  font-weight: 800;
+  text-decoration: none;
+  color: var(--text);
+}
+
+.rsvp-brand a span {
+  color: var(--rsvp-green);
+}
+
+.rsvp section {
+  border: var(--card-border);
+  border-radius: 12px;
+  padding: 1.1rem;
+  background: var(--card-bg);
+  margin-block: 1rem;
+}
+
+.rsvp form,
+.rsvp label {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.rsvp form {
+  margin-top: 0.75rem;
+  max-width: var(--form-width);
+}
+
+.rsvp input,
+.rsvp select,
+.rsvp button {
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  padding: 0.5rem 0.65rem;
+  min-width: 0;
+  min-height: 44px;
+  color: var(--text);
+  background: var(--surface);
+}
+
+.rsvp button {
+  margin: 0.15rem;
+  border-color: rgba(18, 77, 40, 0.3);
+  color: #c8dbd1;
+  background: #052d1f;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.rsvp button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.rsvp article {
+  padding-block: 0.7rem;
+}
+
+.rsvp article + article {
+  border-top: var(--card-border);
+}
+
+.reservation-details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 1.5rem;
+  font-size: 0.95rem;
+}
+
+.reservation-party {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.rsvp .notification-stack {
+  position: fixed;
+  top: max(1rem, env(safe-area-inset-top));
+  right: 1rem;
+  z-index: 10;
+  display: grid;
+  gap: 0.625rem;
+  justify-items: end;
+  width: max-content;
+  max-width: calc(100% - 2rem);
+  pointer-events: none;
+}
+
+.rsvp .notification > p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin: 0;
+  line-height: 1.4;
+  text-align: center;
+  color: var(--text);
+}
+
+.rsvp .notification {
+  --notification-control-size: 44px;
+  width: max-content;
+  max-width: 100%;
+  display: grid;
+  align-items: center;
+  grid-template-columns: var(--notification-control-size) minmax(0, 1fr) var(
+      --notification-control-size
+    );
+  gap: 0.25rem;
+  border: 1px solid currentColor;
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+  padding: 0.5rem;
+  color: #bfffe0;
+  background: #0f2f24;
+  pointer-events: auto;
+}
+
+.rsvp .notification > svg {
+  justify-self: center;
+}
+
+.rsvp .notification:is([data-tone="error"], [data-tone="cancelled"]) {
+  color: #ffc1c1;
+  background: #351919;
+}
+
+.rsvp .notification[data-tone="cancelled"] > p {
+  color: inherit;
+}
+
+.rsvp .notification button {
+  display: grid;
+  place-items: center;
+  margin: 0;
+  border-color: transparent;
+  padding: 0;
+  width: var(--notification-control-size);
+  color: var(--text);
+  background: transparent;
+}
+
+.rsvp .notification button:hover {
+  border-color: currentColor;
+}
+
+.rsvp h1 {
+  font-size: clamp(2.25rem, 5vw, 3.6rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  margin-block: 1.4rem 0.9rem;
+}
+
+.rsvp section {
+  border-radius: 18px;
+  padding: var(--card-padding);
+  --card-padding: clamp(1rem, 3vw, 1.6rem);
+}
+
+.rsvp .booking-card {
+  max-width: calc(var(--form-width) + 2 * var(--card-padding) + 2px);
+}
+
+.rsvp .booking-card :is(label, legend) {
+  color: var(--text);
+}
+
+.rsvp #booking .rsvp-actions {
+  margin-top: 1.5rem;
+}
+
+.rsvp #booking button.make-reservation {
+  border-color: #40876b;
+}
+
+.rsvp #reservations {
+  margin-block: 1.25rem 0.5rem;
+  padding-block: 0.4rem;
+}
+
+.rsvp .rsvp-menu-toggle {
+  position: absolute;
+  top: 1.25rem;
+  left: var(--page-gutter);
+  z-index: 6;
+  display: inline-grid;
+  place-items: center;
+  margin: 0;
+  border-color: transparent;
+  padding: 0;
+  width: var(--menu-toggle-size);
+  color: var(--text);
+  background: transparent;
+}
+
+.rsvp .rsvp-menu-toggle:hover {
+  background: #0f2f24;
+}
+
+.rsvp[data-sidebar-open="true"] .rsvp-menu-toggle {
+  position: fixed;
+  left: calc(var(--sidebar-width) - var(--menu-toggle-size) - 0.75rem);
+}
+
+@media (max-width: 82rem) {
+  .rsvp-brand:has(.rsvp-menu-toggle) {
+    padding-left: 3.75rem;
+  }
+}
+
+@media (min-width: 48rem) {
+  .rsvp[data-booking-page="true"] {
+    padding-right: calc(var(--page-gutter) + 4.5rem);
+  }
+}
+
+@media (min-width: 52rem) {
+  .rsvp[data-booking-page="true"] .rsvp-brand {
+    padding-left: 0;
+  }
+}
+
+.rsvp .rsvp-account {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.125rem;
+}
+
+.rsvp .rsvp-account-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--text);
+}
+
+.rsvp .rsvp-sign-out,
+.rsvp .reservation-cancel {
+  border-color: #794047;
+  color: #eedede;
+  background: #420404;
+}
+
+.rsvp .panels form {
+  max-width: none;
+}
+
+.rsvp .booking-time {
+  margin: 0.65rem 0 0.4rem;
+  border: 1px solid rgba(80, 255, 160, 0.15);
+  border-radius: 12px;
+  padding: 0.85rem;
+  min-width: 0;
+  background: var(--card-bg);
+}
+
+.booking-time legend,
+.restaurant-label,
+.slot-heading {
+  font-weight: 650;
+}
+
+.rsvp .restaurant-select {
+  padding-block: 0.75rem;
+}
+
+.rsvp .restaurant-select:enabled,
+.rsvp .restaurant-select option:enabled {
+  cursor: pointer;
+}
+
+.rsvp .booking-time-unavailable {
+  padding-top: 0.65rem;
+  color: #df5858;
+}
+
+@supports (appearance: base-select) {
+  .rsvp .restaurant-select,
+  .rsvp .restaurant-select::picker(select) {
+    appearance: base-select;
+  }
+
+  .rsvp .restaurant-select::picker(select) {
+    border: var(--card-border);
+    border-radius: 6px;
+    background: var(--surface);
+    padding-block: 0.25rem;
+  }
+
+  .rsvp .restaurant-select option {
+    padding: 0.65rem 0.75rem;
+  }
+}
+
+.rsvp input[type="date"]:enabled::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+}
+
+.slot-heading,
+.slot-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.slot-heading {
+  margin-top: 0.85rem;
+}
+
+.rsvp .slot-controls button {
+  width: 44px;
+  min-height: 44px;
+  font-size: 1.4rem;
+  color: #6bffa7;
+  background: var(--surface-raised);
+}
+
+.rsvp .slot-controls input {
+  flex: 1;
+  min-width: 0;
+}
+
+.reservation-status {
+  border: 1px solid var(--status-border, var(--border-strong));
+  border-radius: 6px;
+  padding: 0.15rem 0.7rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-transform: capitalize;
+  background: var(--surface-raised);
+}
+
+.reservation-status[data-status="confirmed"] {
+  color: #bfffe0;
+  background: var(--accent-subtle);
+  --status-border: #2e654f;
+}
+
+.reservation-status[data-status="seated"] {
+  color: #b9dfff;
+  background: #152a3c;
+  --status-border: #34597a;
+}
+
+.reservation-status[data-status="completed"] {
+  color: #ded0fa;
+  background: #28203a;
+  --status-border: #584679;
+}
+
+.reservation-status[data-status="cancelled"] {
+  color: #ffc1c1;
+  background: #351919;
+  --status-border: #794047;
+}
+
+.reservation-status[data-status="no_show"] {
+  color: #ffda9e;
+  background: #352817;
+  --status-border: #795e36;
+}
+
+.rsvp .slot-controls :is(input, select) {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+}
+
+.rsvp .slot-controls button {
+  flex: 0 0 44px;
+}
+
+.rsvp .booking-time select {
+  font-variant-numeric: tabular-nums;
+}
+
+.rsvp :is(h1, h2, header a, article strong) {
+  color: var(--text);
+}
+
+.rsvp-brand,
+.rsvp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+}
+
+.rsvp-layout {
+  display: block;
+}
+
+.rsvp-content {
+  min-width: 0;
+}
+
+.rsvp .rsvp-auth {
+  max-width: calc(var(--form-width) + 2 * var(--card-padding) + 2px);
+  padding-block: calc(var(--card-padding) + 2rem);
+}
+
+.rsvp .rsvp-auth form {
+  gap: 0.75rem;
+}
+
+.rsvp .demo-account-picker {
+  position: relative;
+}
+
+.rsvp .demo-account-options {
+  position: absolute;
+  z-index: 2;
+  display: none;
+  border: var(--card-border);
+  border-radius: 10px;
+  padding: 0.35rem;
+  background: var(--surface-raised);
+  inset: calc(100% + 0.25rem) 0 auto;
+}
+
+.rsvp .demo-account-picker:focus-within .demo-account-options {
+  display: grid;
+}
+
+.rsvp .demo-account-options button {
+  text-align: left;
+}
+
+.rsvp aside {
+  position: fixed;
+  z-index: 5;
+  overflow-y: auto;
+  border-right: var(--card-border);
+  padding: 5.5rem 1rem 1.25rem;
+  width: var(--sidebar-width);
+  background: var(--surface);
+  inset: 0 auto 0 0;
+}
+
+.rsvp aside nav {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.rsvp aside a {
+  border-radius: 6px;
+  padding: 0.6rem 0.75rem;
+  font-weight: 400;
+  text-decoration: none;
+  color: var(--text);
+}
+
+.rsvp aside a:is(:hover, .current-page, [aria-current="page"]) {
+  color: var(--text);
+  background: #0f2f24;
+}
+
+.rsvp aside .rsvp-home {
+  position: absolute;
+  top: 1.25rem;
+  left: 0.75rem;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  width: var(--menu-toggle-size);
+  height: var(--menu-toggle-size);
+}
+
+.rsvp .rsvp-primary {
+  font-weight: 700;
+  color: #02120c;
+  background: linear-gradient(135deg, #6ee7b7, #22ffaa);
+}
+
+.rsvp :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.rsvp section[id] {
+  scroll-margin-top: 1rem;
+}
+
+@media (max-width: 36rem) {
+  .rsvp header {
+    column-gap: 0.75rem;
+  }
+
+  .rsvp .rsvp-account {
+    margin-inline-start: auto;
+  }
+
+  .rsvp-actions > button {
+    flex: 1;
+  }
+}
+
+.rsvp .reservation-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+}
+
+.rsvp .reservation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-inline-start: auto;
+}
+
+.rsvp .reservation-actions button {
+  margin: 0;
+}
+
+.reservation-status[data-status="pending"] {
+  border-color: #72582f;
+  color: #f5d392;
+  background: #382b17;
+}
+.rsvp .reservation-cancel-dialog {
+  width: min(23rem, calc(100% - 2rem));
+  padding: 1.875rem 1rem;
+  border: var(--card-border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.rsvp .reservation-cancel-dialog[open] {
+  display: grid;
+  grid-template-columns: minmax(0, max-content);
+  justify-content: center;
+}
+
+.rsvp .reservation-cancel-dialog::backdrop {
+  background: rgb(0 0 0 / 65%);
+}
+
+.rsvp .reservation-cancel-dialog h2 {
+  margin: 0 0 3.25rem;
+  text-align: center;
+}
+
+.rsvp .reservation-cancel-dialog .rsvp-actions {
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.rsvp .reservation-cancel-dialog .rsvp-actions button {
+  margin-inline: 0;
+  padding-inline: clamp(1.25rem, 6vw, 2rem);
+}
+
+.rsvp .reservation-cancel-dialog button:first-child {
+  border-color: #40876b;
+  color: #eedede;
+  background: #0a3929;
+}

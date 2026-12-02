@@ -313,7 +313,7 @@ No `admin` folder: admin endpoints live in the feature that owns the resource, a
 
 Route sketch:
 - `POST /users`, `POST /login`
-- `POST /restaurants` (admin), `GET /restaurants`, `GET /restaurants/:id`, `PUT /restaurants/:id/hours`, `POST /restaurants/:id/staff` (admin), `DELETE /restaurants/:id/staff/:userId` (admin)
+- `POST /restaurants` (admin), `GET /restaurants`, `GET /restaurants/:id`, `PATCH /restaurants/:id` (admin settings), `PUT /restaurants/:id/hours`, `POST /restaurants/:id/staff` (admin), `DELETE /restaurants/:id/staff/:userId` (admin)
 - `GET /restaurants/:id/tables`, `POST /restaurants/:id/tables`, `PATCH /tables/:id`
 - `POST /reservations`, `GET /reservations?restaurantId=&date=` (staff), `GET /reservations/mine` (customer), `GET /reservations/:id`
 - `PATCH /reservations/:id` (time, party size; table for staff), `PATCH /reservations/:id/details`

@@ -81,7 +81,7 @@ const refresh = async (refreshToken: string) => {
 
 const logout = async (
   refreshToken: string,
-  accessToken: string | undefined,
+  accessToken: string | null,
 ): Promise<void> => {
   await revokeRefreshToken(refreshToken);
   if (!accessToken) return;

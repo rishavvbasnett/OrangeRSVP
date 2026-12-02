@@ -1,12 +1,20 @@
 import { createBrowserRouter } from "react-router-dom";
-import LoginForm from "../features/auth/components/LoginForm.tsx";
+import ReservationWorkspace from "../features/reservations/ReservationWorkspace.tsx";
 import NotFound from "../shared/components/NotFound.tsx";
-import AuthGuard from "./guards/AuthGuard.tsx";
 
 const router = createBrowserRouter([
-  { path: "/login", element: <LoginForm /> },
+  {
+    path: "/",
+    element: <ReservationWorkspace />,
+    children: [
+      { index: true },
+      { path: "login" },
+      { path: "book" },
+      { path: "reservations" },
+      { path: "tables" },
+    ].map((route) => ({ ...route, element: <></> })),
+  },
   { path: "*", element: <NotFound /> },
-  { element: <AuthGuard />, children: [] },
 ]);
 
 export default router;

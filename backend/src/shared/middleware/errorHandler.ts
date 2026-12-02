@@ -15,6 +15,7 @@ type PgErrorResponse = {
 };
 
 const PG_ERRORS: Record<string, PgErrorResponse> = {
+  "23P01": { status: 409, message: "Table is no longer available" },
   "23502": { status: 400, message: "A required field is missing" },
   "22P02": { status: 400, message: "Invalid input format" },
   "23514": { status: 400, message: "A field has an invalid value" },
